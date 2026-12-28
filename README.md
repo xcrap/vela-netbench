@@ -14,6 +14,12 @@ The Python fixture listens on an ephemeral port and checks every output against
 readiness waits. Blood uses `std.sys.Net`, Rust uses `TcpStream`, C uses POSIX
 sockets and PHP uses streams with a weighted byte histogram.
 
+The Vela client requests a [512 KiB readiness batch](../../docs/network.md)
+for this EOF-terminated stream. On macOS an explicit wait can coalesce several
+chunks for up to one millisecond, subject to the original five-second deadline.
+The OS may reserve up to 2 MiB of receive queue per connection. The application
+still reads and sums every byte using one 64 KiB buffer.
+
 Preflight checks four invalid command lines and nine payloads per language.
 They include an empty stream, NUL, malformed UTF-8, every byte value, a stream
 sent in three-byte writes, and sizes one byte below, at and above the buffer

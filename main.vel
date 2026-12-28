@@ -10,6 +10,10 @@ fn main() {
     peer = net.socket()
     deadline = net.now() + 5000
     net.connect(mut peer, "127.0.0.1", u64(port.value))?
+    // The sender closes at EOF. A large readiness hint lets us drain
+    // several 64 KiB reads without waiting between chunks.
+    // If the host refuses the hint, continue on the default socket.
+    batchHint = net.readBatch(mut peer, 524288)
     net.wait(mut peer, true, deadline)?
     buffer = heap(65536)
     total = 0
