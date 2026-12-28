@@ -1,0 +1,36 @@
+namespace netbench
+
+@overflow(wrap)
+fn checksum(bytes: [u8]) -> u64 {
+    let n: u64 = 0
+    for i in 0..bytes.len() { n = n + bytes[i].to_u64() }
+    n
+}
+
+@overflow(wrap)
+pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.Overflow } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() != 1 { return 1 }
+        let port = std.num.parse_u16(args[0])?
+        if port == 0 { return 1 }
+        let peer = std.sys.Net.connect(std.sys.SocketAddr.localhost(port), std.Option.None)?
+        let buf = std.bytes.Bytes.with_capacity(65536)
+        let total: u64 = 0
+        let sum: u64 = 0
+        loop {
+            buf.clear()
+            let n = try { std.sys.Net.recv_upto(peer, mut buf, 65536)? }
+                catch { std.sys.IoError { .. } => {
+                    std.sys.Net.close_quiet(move peer)
+                    return 1
+                } }
+            if n == 0 { break }
+            total = total + n
+            sum = sum + checksum(buf.view_of())
+        }
+        std.sys.Net.close(move peer)?
+        std.sys.Stdio.write_out("bytes ${total}\nsum ${sum}\n")?
+        0
+    }
+}

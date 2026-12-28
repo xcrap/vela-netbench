@@ -1,0 +1,32 @@
+import net
+import scan
+
+fn main() {
+    input = arg(1)
+    port = scan.integer(input, 0)
+    if port.end != input.len || port.value < 1 || port.value > 65535 || arg(2) != "" {
+        fail("usage: netbench PORT")
+    }
+    peer = net.socket()
+    deadline = net.now() + 5000
+    net.connect(mut peer, "127.0.0.1", u64(port.value))?
+    net.wait(mut peer, true, deadline)?
+    buffer = heap(65536)
+    total = 0
+    sum = 0
+    reading = true
+    while reading {
+        received = net.read(mut peer, mut buffer, 0, buffer.len)
+        if received.ok {
+            n = received.value
+            reading = n != 0
+            total = total + n
+            for i in 0..n { sum = sum + buffer[i] }
+        } else if received.error == "would block" {
+            net.wait(mut peer, false, deadline)?
+        } else { fail(received.error) }
+    }
+    net.close(mut peer)
+    print("bytes " + text(total))
+    print("sum " + text(sum))
+}
