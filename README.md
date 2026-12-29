@@ -46,3 +46,7 @@ records elapsed time, peak RSS, build details, hashes and raw samples.
 Strict mode exits 2 unless Vela beats both Blood and Rust by at least 3% in
 median CPU time with a paired sign test passing at 0.05 / 4 per comparison.
 C and PHP results are reported too.
+
+## License
+
+Vela Netbench is available under the [MIT License](LICENSE).
